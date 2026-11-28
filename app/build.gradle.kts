@@ -8,6 +8,10 @@ val rustDir = file("${rootDir}/rust")
 val jniLibsDir = layout.projectDirectory.dir("src/main/jniLibs")
 val generatedUniFFIDir = layout.buildDirectory.dir("generated/source/uniffi/main/java")
 
+kotlin {
+    sourceSets.getByName("main").kotlin.srcDir(generatedUniFFIDir)
+}
+
 android {
     namespace = "com.retropod.app"
     compileSdk = 35
@@ -73,6 +77,8 @@ val generateUniFFIBindings by tasks.registering(Exec::class) {
     workingDir = rustDir
     val libPath = jniLibsDir.file("arm64-v8a/libmusic_core.so").asFile.absolutePath
     val outDir = generatedUniFFIDir.get().asFile.absolutePath
+    outputs.dir(generatedUniFFIDir)
+    outputs.upToDateWhen { false }
     commandLine(
         "cargo", "run", "-p", "music_core", "--bin", "uniffi-bindgen", "--",
         "generate",
@@ -80,6 +86,10 @@ val generateUniFFIBindings by tasks.registering(Exec::class) {
         "--language", "kotlin",
         "--out-dir", outDir
     )
+}
+
+tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
+    dependsOn(generateUniFFIBindings)
 }
 
 tasks.named("preBuild") {
