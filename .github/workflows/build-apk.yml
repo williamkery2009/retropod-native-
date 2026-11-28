@@ -2,7 +2,7 @@ name: Build RetroPod Android APK
 
 on:
   push:
-    branches: [ main, "feat/**" ]
+    branches: [ main, rebuild-hybrid, "feat/**" ]
   pull_request:
     branches: [ main ]
 
@@ -43,7 +43,7 @@ jobs:
 
       - name: cargo test
         working-directory: rust
-        run: cargo test -p music_core --lib
+        run: cargo test --manifest-path ../app/native/Cargo.toml
 
   build-apk:
     name: Build debug APK
@@ -98,7 +98,7 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Build Debug APK (compiles Rust + UniFFI + Kotlin)
+      - name: Build Debug APK (compiles Rust JNI + Kotlin)
         run: gradle :app:assembleDebug --stacktrace
 
       - name: Upload Debug APK Artifact
