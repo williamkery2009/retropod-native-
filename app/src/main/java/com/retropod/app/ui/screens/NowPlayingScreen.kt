@@ -211,7 +211,7 @@ fun NowPlayingScreen(
             }
 
             // Full-bleed Apple Music Lyrics Panel Overlay
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = showAppleMusicLyrics,
                 enter = fadeIn(),
                 exit = fadeOut()
