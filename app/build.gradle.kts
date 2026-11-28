@@ -8,6 +8,11 @@ val rustDir = file("${rootDir}/rust")
 val jniLibsDir = layout.projectDirectory.dir("src/main/jniLibs")
 val generatedUniFFIDir = layout.buildDirectory.dir("generated/source/uniffi/main/java")
 
+val buildRustHost by tasks.registering(Exec::class) {
+    workingDir = rustDir
+    commandLine("cargo", "build", "-p", "music_core", "--lib")
+}
+
 kotlin {
     sourceSets.getByName("main").kotlin.srcDir(generatedUniFFIDir)
 }
@@ -73,9 +78,9 @@ val buildRustAndroid by tasks.registering(Exec::class) {
 val generateUniFFIBindings by tasks.registering(Exec::class) {
     group = "rust"
     description = "Generate Kotlin UniFFI bindings from libmusic_core.so"
-    dependsOn(buildRustAndroid)
+    dependsOn(buildRustAndroid, buildRustHost)
     workingDir = rustDir
-    val libPath = jniLibsDir.file("arm64-v8a/libmusic_core.so").asFile.absolutePath
+    val libPath = rustDir.resolve("target/debug/libmusic_core.so").absolutePath
     val outDir = generatedUniFFIDir.get().asFile.absolutePath
     outputs.dir(generatedUniFFIDir)
     outputs.upToDateWhen { false }
@@ -86,6 +91,13 @@ val generateUniFFIBindings by tasks.registering(Exec::class) {
         "--language", "kotlin",
         "--out-dir", outDir
     )
+    doLast {
+        val bindings = fileTree(outDir).matching { include("**/*.kt") }.files
+        check(bindings.any { it.readText().contains("package uniffi.music_core") && it.readText().contains("class MusicCore") }) {
+            "UniFFI did not generate the expected music_core Kotlin bindings: $bindings"
+        }
+        logger.lifecycle("Generated UniFFI bindings: $bindings")
+    }
 }
 
 tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
