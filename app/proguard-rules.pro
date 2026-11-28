@@ -1,0 +1,5 @@
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class uniffi.music_core.** { *; }
+-keep class com.retropod.app.core.NativeBridge { *; }
+-keepclasseswithmembernames class * { native <methods>; }
